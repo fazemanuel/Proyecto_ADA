@@ -1,13 +1,78 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>proyecto-ada</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Gestor de tareas · Heap + AVL</title>
   </head>
   <body>
-    <div id="app"></div>
+    <header class="cabecera">
+      <h1>Gestor de tareas</h1>
+      <p>Cola de prioridad con <strong>max-heap</strong> e índice por ID con <strong>árbol AVL</strong></p>
+    </header>
+
+    <main class="rejilla">
+      <section class="tarjeta">
+        <h2>Nueva tarea</h2>
+        <form id="form-tarea" class="formulario">
+          <label>Descripción
+            <input name="descripcion" type="text" maxlength="120" required autocomplete="off" />
+          </label>
+          <div class="fila">
+            <label>Prioridad
+              <select name="prioridad">
+                <option value="3">Alta</option>
+                <option value="2" selected>Media</option>
+                <option value="1">Baja</option>
+              </select>
+            </label>
+            <label>Vencimiento
+              <input name="fecha" type="date" />
+            </label>
+          </div>
+          <button type="submit">Agregar tarea</button>
+        </form>
+        <button id="btn-ejemplo" type="button" class="secundario">Cargar ejemplo del enunciado</button>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Buscar por ID (AVL)</h2>
+        <form id="form-buscar" class="fila">
+          <input id="buscar-id" type="number" min="1" step="1" placeholder="ID" required />
+          <button type="submit">Buscar</button>
+        </form>
+        <div id="resultado-busqueda" class="resultado" aria-live="polite"></div>
+
+        <h2>Estructuras</h2>
+        <div id="estadisticas" class="estadisticas"></div>
+      </section>
+
+      <section class="tarjeta ancha">
+        <div class="encabezado-lista">
+          <h2>Tareas pendientes (por prioridad)</h2>
+          <button id="btn-urgente" type="button">Completar la más urgente</button>
+        </div>
+        <p id="mensaje" class="mensaje" aria-live="polite"></p>
+        <ul id="lista" class="lista"></ul>
+      </section>
+      
+      <section class="tarjeta ancha">
+        <div class="encabezado-lista">
+          <h2>Pruebas del enunciado</h2>
+          <button type="button" data-prueba="todas">Ejecutar todas</button>
+        </div>
+        <p class="mensaje">Cada prueba crea sus propias estructuras y las manipula directamente; no usa tus tareas.</p>
+        <div class="fila botones-prueba">
+          <button type="button" class="secundario" data-prueba="insercion">Inserción</button>
+          <button type="button" class="secundario" data-prueba="eliminacion">Eliminación</button>
+          <button type="button" class="secundario" data-prueba="indexacion">Indexación</button>
+          <button type="button" class="secundario" data-prueba="equilibrio">Equilibrio</button>
+        </div>
+        <div id="salida-pruebas" class="salida-pruebas"></div>
+      </section>
+    </main>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

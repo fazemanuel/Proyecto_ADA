@@ -1,60 +1,102 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
+import './style.css';
+import { GestorTareas } from './services/GestorTareas.js';
+import { PRIORIDAD } from './models/Tarea.js';
+import { renderLista, renderEstadisticas, renderBusqueda, renderPruebas, mostrarMensaje } from './ui/render.js';
+import { pruebaInsercion, pruebaEliminacion, pruebaIndexacion, pruebaEquilibrio } from './services/Pruebas.js';
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const gestor = new GestorTareas();
+const $ = (id) => document.getElementById(id);
 
-<div class="ticks"></div>
+// <input type="date"> entrega "AAAA-MM-DD"; new Date("AAAA-MM-DD") lo toma como UTC
+// y en Colombia mostraría un día antes. Se construye la fecha en hora local.
+function fechaLocal(valor) {
+  if (!valor) return null;
+  const [anio, mes, dia] = valor.split('-').map(Number);
+  return new Date(anio, mes - 1, dia);
+}
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+function refrescar() {
+  renderLista($('lista'), gestor.listarPorPrioridad(), {
+    onCompletar: (id) =>
+      ejecutar(() => {
+        const t = gestor.completar(id);
+        return t ? `Completada: ${t.descripcion}` : 'Esa tarea ya no existe.';
+      }),
+    onPrioridad: (id, prioridad) =>
+      ejecutar(() => {
+        const t = gestor.actualizar(id, { prioridad });
+        return t ? `Prioridad actualizada: ${t.descripcion}` : 'Esa tarea ya no existe.';
+      }),
+  });
+  renderEstadisticas($('estadisticas'), gestor);
+}
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+// La acción devuelve el mensaje a mostrar; si lanza un error, se muestra como error.
+function ejecutar(accion) {
+  try {
+    mostrarMensaje($('mensaje'), accion() ?? '');
+  } catch (e) {
+    mostrarMensaje($('mensaje'), e.message, true);
+  }
+  refrescar();
+}
 
-setupCounter(document.querySelector('#counter'))
+$('form-tarea').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  ejecutar(() => {
+    const t = gestor.agregar({
+      descripcion: f.descripcion.value,
+      prioridad: Number(f.prioridad.value),
+      fechaVencimiento: fechaLocal(f.fecha.value),
+    });
+    f.reset();
+    f.descripcion.focus();
+    return `Agregada #${t.id}: ${t.descripcion}`;
+  });
+});
+
+$('btn-urgente').addEventListener('click', () =>
+  ejecutar(() => {
+    const t = gestor.completarMasPrioritaria();
+    return t
+      ? `Completada la más urgente (#${t.id}): ${t.descripcion}`
+      : 'No hay tareas pendientes.';
+  }),
+);
+
+$('form-buscar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = Number($('buscar-id').value);
+  const inicio = performance.now();
+  const tarea = gestor.buscar(id);
+  const ms = performance.now() - inicio;
+  renderBusqueda($('resultado-busqueda'), tarea, id, ms);
+});
+
+$('btn-ejemplo').addEventListener('click', () =>
+  ejecutar(() => {
+    gestor.agregar({ descripcion: 'Estudiar para el examen', prioridad: PRIORIDAD.ALTA });
+    gestor.agregar({ descripcion: 'Comprar útiles escolares', prioridad: PRIORIDAD.MEDIA });
+    gestor.agregar({ descripcion: 'Revisar correos electrónicos', prioridad: PRIORIDAD.BAJA });
+    return 'Ejemplo del enunciado cargado.';
+  }),
+);
+
+const PRUEBAS = {
+  insercion: pruebaInsercion,
+  eliminacion: pruebaEliminacion,
+  indexacion: pruebaIndexacion,
+  equilibrio: pruebaEquilibrio,
+};
+
+document.querySelectorAll('[data-prueba]').forEach((boton) => {
+  boton.addEventListener('click', () => {
+    const clave = boton.dataset.prueba;
+    const resultados =
+      clave === 'todas' ? Object.values(PRUEBAS).map((f) => f()) : [PRUEBAS[clave]()];
+    renderPruebas($('salida-pruebas'), resultados);
+  });
+});
+
+refrescar();
